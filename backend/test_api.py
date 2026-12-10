@@ -92,6 +92,24 @@ class SpaceBookApiTests(unittest.TestCase):
         self.assertTrue(self.client.get(f"/api/rooms/{room_id}").get_json()["is_available"])
         self.assertEqual(self.client.get(f"/api/equipment/{eq_id}").get_json()["quantity_available"], 2)
 
+    def test_twelve_factor_env_config(self):
+        import os
+        from config import load_config
+
+        old_env = {k: os.environ.get(k) for k in ("APP_ENV", "SPACEBOOK_PORT")}
+        try:
+            os.environ["APP_ENV"] = "staging"
+            os.environ["SPACEBOOK_PORT"] = "5055"
+            cfg = load_config(Path(self.tmp_dir.name) / "nonexistent.env")
+            self.assertEqual(cfg["APP_ENV"], "staging")
+            self.assertEqual(cfg["PORT"], 5055)
+        finally:
+            for k, v in old_env.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
+
 
 if __name__ == "__main__":
     unittest.main()

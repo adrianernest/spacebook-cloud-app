@@ -1,6 +1,11 @@
 // SpaceBook Frontend Client — communicates with Python Backend over HTTP,
-// with automatic in-browser JSON/dict Demo Mode fallback when deployed statically on Vercel.
-const API_BASE = "http://127.0.0.1:5000/api";
+// reading runtime configuration from SPACEBOOK_CONFIG (Twelve-Factor Factor III).
+const CONFIG = window.SPACEBOOK_CONFIG || {
+  APP_ENV: "development",
+  API_BASE_URL: "http://127.0.0.1:5000/api",
+  ENABLE_DEMO_FALLBACK: false,
+};
+const API_BASE = CONFIG.API_BASE_URL;
 const DEMO_KEY = "spacebook_demo_store_v1";
 
 const INITIAL_DEMO_STORE = {
@@ -46,12 +51,14 @@ const INITIAL_DEMO_STORE = {
 
 let currentUser = null;
 let cachedDashboard = null;
-let useDemoFallback = window.location.hostname !== "127.0.0.1" && window.location.hostname !== "localhost";
+let useDemoFallback = Boolean(CONFIG.ENABLE_DEMO_FALLBACK);
 
 function updateModeBadge() {
   const badge = document.getElementById("api-mode-badge");
   if (badge) {
-    badge.textContent = useDemoFallback ? "JSON Demo Store (Vercel)" : "HTTP API (127.0.0.1:5000)";
+    badge.textContent = useDemoFallback
+      ? `JSON Demo Store (${CONFIG.APP_ENV})`
+      : `HTTP API (${CONFIG.APP_ENV})`;
   }
 }
 

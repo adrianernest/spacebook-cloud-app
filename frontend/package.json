@@ -1,0 +1,13 @@
+{
+  "name": "spacebook-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SpaceBook Front-End (HTML/CSS/JS) adopting Twelve-Factor Codebase, Dependencies, and Config",
+  "scripts": {
+    "dev": "python -m http.server 8080",
+    "start": "npx --yes serve . -l 8080"
+  },
+  "devDependencies": {
+    "serve": "^14.2.4"
+  }
+}

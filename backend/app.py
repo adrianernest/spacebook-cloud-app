@@ -3,13 +3,17 @@
 from pathlib import Path
 from flask import Flask, jsonify, request
 
-from store import DATA_FILE, load_store, next_id, save_store
+from config import load_config
+from store import load_store, next_id, save_store
 
 
-def create_app(data_file: Path = DATA_FILE) -> Flask:
+def create_app(data_file: Path | None = None) -> Flask:
     """Create and configure the SpaceBook Flask application."""
+    cfg = load_config()
     app = Flask(__name__)
-    app.config["DATA_FILE"] = data_file
+    app.config["DATA_FILE"] = data_file or cfg["DATA_FILE"]
+    app.config["APP_ENV"] = cfg["APP_ENV"]
+    app.config["CORS_ORIGIN"] = cfg["CORS_ORIGIN"]
 
     def get_store() -> dict:
         return load_store(app.config["DATA_FILE"])
@@ -19,14 +23,14 @@ def create_app(data_file: Path = DATA_FILE) -> Flask:
 
     @app.after_request
     def add_cors_headers(response):
-        response.headers["Access-Control-Allow-Origin"] = "*"
+        response.headers["Access-Control-Allow-Origin"] = app.config["CORS_ORIGIN"]
         response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
         response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS"
         return response
 
     @app.route("/api/health", methods=["GET"])
     def health():
-        return jsonify({"status": "ok", "service": "spacebook-backend"}), 200
+        return jsonify({"status": "ok", "service": "spacebook-backend", "env": app.config["APP_ENV"]}), 200
 
     # --- Authentication (Committed Features: Register & Login) ---
 
@@ -340,5 +344,6 @@ def _release_booking_resources(store: dict, booking: dict) -> None:
 
 
 if __name__ == "__main__":
+    cfg = load_config()
     app = create_app()
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    app.run(host=cfg["HOST"], port=cfg["PORT"], debug=cfg["DEBUG"])
