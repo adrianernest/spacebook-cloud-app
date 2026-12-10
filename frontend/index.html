@@ -8,10 +8,19 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">SpaceBook</div>
-    <div class="topbar-right" id="user-header" style="display:none;">
-      <span id="current-user-label" class="mono"></span>
-      <button class="btn btn-secondary btn-sm" id="logout-btn">Logout</button>
+    <div class="topbar-left">
+      <div class="brand">SpaceBook</div>
+      <nav class="topbar-nav">
+        <a href="index.html" class="top-link active">Application</a>
+        <a href="team.html" class="top-link">Team Profile</a>
+      </nav>
+    </div>
+    <div class="topbar-right">
+      <span id="api-mode-badge" class="mode-badge mono">HTTP Mode</span>
+      <div id="user-header" style="display:none;align-items:center;gap:10px;">
+        <span id="current-user-label" class="mono"></span>
+        <button class="btn btn-secondary btn-sm" id="logout-btn">Logout</button>
+      </div>
     </div>
   </header>
 

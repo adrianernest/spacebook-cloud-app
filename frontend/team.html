@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Team Profile — SpaceBook (Tugas 12)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand">SpaceBook</div>
+      <nav class="topbar-nav">
+        <a href="index.html" class="top-link">Application</a>
+        <a href="team.html" class="top-link active">Team Profile</a>
+      </nav>
+    </div>
+    <div class="topbar-right">
+      <span class="mode-badge mono">CAK3EAB3 • PaaS Vercel</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card hero-card">
+      <div class="badge ok">TUGAS 12 — PAAS DEPLOYMENT</div>
+      <h1>SpaceBook Development Team</h1>
+      <p class="muted" style="margin-bottom:0;">
+        Fakultas Informatika — Universitas Telkom Bandung (2026)<br />
+        Campus Study Room &amp; Equipment Booking System deployed on <strong>Vercel PaaS</strong>.
+      </p>
+    </section>
+
+    <section class="team-grid">
+      <article class="card member-card">
+        <div class="avatar">AE</div>
+        <h3>Adrian Ernest Troy Rawung</h3>
+        <div class="nim-pill mono">NIM: 103112430009</div>
+        <div class="role-pill">Cloud Architect &amp; Full-Stack Lead</div>
+        <p class="muted" style="margin-top:10px;margin-bottom:0;">
+          Mengelola arsitektur cloud AWS &amp; deployment PaaS Vercel, integrasi REST API HTTP, serta struktur repositori GitHub.
+        </p>
+      </article>
+
+      <article class="card member-card">
+        <div class="avatar" style="background:#0f172a;">RA</div>
+        <h3>Rahmat Ahdaf Albariza</h3>
+        <div class="nim-pill mono">NIM: 103112430003</div>
+        <div class="role-pill">Backend &amp; Data Store Engineer</div>
+        <p class="muted" style="margin-top:10px;margin-bottom:0;">
+          Merancang layanan backend Python Flask berbasis JSON/dictionary tanpa database, operasi CRUD 4 entitas, dan fitur lintas entitas.
+        </p>
+      </article>
+
+      <article class="card member-card">
+        <div class="avatar" style="background:#16a34a;">FJ</div>
+        <h3>Fa’iq Jagadhita Hardiana</h3>
+        <div class="nim-pill mono">NIM: 103112430015</div>
+        <div class="role-pill">Frontend &amp; UI/UX Designer</div>
+        <p class="muted" style="margin-top:10px;margin-bottom:0;">
+          Menyusun wireframe high-fidelity SpaceBook, tata letak responsif HTML/CSS/JS, serta alur navigasi Login, Register, dan Dashboard.
+        </p>
+      </article>
+    </section>
+
+    <section class="card">
+      <h3>Project Links &amp; Stack</h3>
+      <p class="muted" style="margin-bottom:10px;">
+        Front-end statis (HTML, CSS, Vanilla JavaScript) berkomunikasi dengan back-end Python Flask (JSON/dict) melalui protokol HTTP.
+      </p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a href="index.html" class="btn btn-primary" style="text-decoration:none;">Open SpaceBook App</a>
+        <a href="https://github.com/adrianernest/spacebook-cloud-app" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" style="text-decoration:none;">GitHub Repository</a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

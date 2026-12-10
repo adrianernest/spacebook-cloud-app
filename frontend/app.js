@@ -1,8 +1,204 @@
-// SpaceBook Frontend Client — communicates with Python Backend over HTTP
+// SpaceBook Frontend Client — communicates with Python Backend over HTTP,
+// with automatic in-browser JSON/dict Demo Mode fallback when deployed statically on Vercel.
 const API_BASE = "http://127.0.0.1:5000/api";
+const DEMO_KEY = "spacebook_demo_store_v1";
+
+const INITIAL_DEMO_STORE = {
+  users: {
+    "U-01": {
+      user_id: "U-01",
+      name: "Budi Santoso",
+      email: "budi@student.telkomuniversity.ac.id",
+      password: "password123",
+      role: "student",
+      department: "Informatics",
+    },
+    "U-02": {
+      user_id: "U-02",
+      name: "Admin Kampus",
+      email: "admin@telkomuniversity.ac.id",
+      password: "admin123",
+      role: "admin",
+      department: "IT Facilities",
+    },
+  },
+  rooms: {
+    "R-201": { room_id: "R-201", room_name: "Room A-201", building: "TULT Lt. 2", capacity: 6, is_available: true },
+    "R-104": { room_id: "R-104", room_name: "Room B-104", building: "GKU Lt. 1", capacity: 10, is_available: false },
+    "R-501": { room_id: "R-501", room_name: "Innovation Lab C", building: "TULT Lt. 5", capacity: 4, is_available: true },
+  },
+  equipment: {
+    "E-01": { equipment_id: "E-01", item_name: "HDMI Projector", category: "Presentation", quantity_available: 3 },
+    "E-02": { equipment_id: "E-02", item_name: "Portable Whiteboard", category: "Study Kit", quantity_available: 5 },
+  },
+  bookings: {
+    "BK-101": {
+      booking_id: "BK-101",
+      user_id: "U-01",
+      room_id: "R-104",
+      equipment_id: "E-01",
+      booking_date: "2026-12-10",
+      time_slot: "13:00-15:00",
+      status: "confirmed",
+    },
+  },
+};
 
 let currentUser = null;
 let cachedDashboard = null;
+let useDemoFallback = window.location.hostname !== "127.0.0.1" && window.location.hostname !== "localhost";
+
+function updateModeBadge() {
+  const badge = document.getElementById("api-mode-badge");
+  if (badge) {
+    badge.textContent = useDemoFallback ? "JSON Demo Store (Vercel)" : "HTTP API (127.0.0.1:5000)";
+  }
+}
+
+function getDemoStore() {
+  const raw = localStorage.getItem(DEMO_KEY);
+  if (raw) return JSON.parse(raw);
+  const copy = JSON.parse(JSON.stringify(INITIAL_DEMO_STORE));
+  localStorage.setItem(DEMO_KEY, JSON.stringify(copy));
+  return copy;
+}
+
+function saveDemoStore(store) {
+  localStorage.setItem(DEMO_KEY, JSON.stringify(store));
+}
+
+function nextDemoId(collection, prefix) {
+  let maxNum = 0;
+  for (const key of Object.keys(collection)) {
+    if (key.startsWith(`${prefix}-`)) {
+      const n = parseInt(key.slice(prefix.length + 1), 10);
+      if (!Number.isNaN(n)) maxNum = Math.max(maxNum, n);
+    }
+  }
+  const width = prefix === "BK" ? 3 : 2;
+  return `${prefix}-${String(maxNum + 1).padStart(width, "0")}`;
+}
+
+function demoApiRequest(path, options = {}) {
+  const method = (options.method || "GET").toUpperCase();
+  const body = options.body ? JSON.parse(options.body) : {};
+  const store = getDemoStore();
+  const [cleanPath, queryStr] = path.split("?");
+  const params = new URLSearchParams(queryStr || "");
+
+  if (cleanPath === "/auth/login" && method === "POST") {
+    const email = (body.email || "").trim().toLowerCase();
+    const user = Object.values(store.users).find(
+      (u) => u.email.toLowerCase() === email && u.password === body.password
+    );
+    if (!user) throw new Error("Invalid email or password");
+    const { password, ...safeUser } = user;
+    return { message: "Login successful", user: safeUser };
+  }
+
+  if (cleanPath === "/auth/register" && method === "POST") {
+    const email = (body.email || "").trim().toLowerCase();
+    if (Object.values(store.users).some((u) => u.email.toLowerCase() === email)) {
+      throw new Error("Email is already registered");
+    }
+    const user_id = nextDemoId(store.users, "U");
+    const user = {
+      user_id,
+      name: body.name,
+      email,
+      password: body.password,
+      role: "student",
+      department: body.department || "Informatics",
+    };
+    store.users[user_id] = user;
+    saveDemoStore(store);
+    const { password, ...safeUser } = user;
+    return { message: "Registration successful", user: safeUser };
+  }
+
+  if (cleanPath === "/dashboard" && method === "GET") {
+    const uid = params.get("user_id");
+    const bookings = Object.values(store.bookings)
+      .filter((b) => !uid || b.user_id === uid)
+      .map((b) => ({
+        ...b,
+        user_name: (store.users[b.user_id] || {}).name || b.user_id,
+        room_name: (store.rooms[b.room_id] || {}).room_name || b.room_id,
+        building: (store.rooms[b.room_id] || {}).building || "-",
+        equipment_name: b.equipment_id ? (store.equipment[b.equipment_id] || {}).item_name || "None" : "None",
+      }));
+    return {
+      summary: {
+        available_rooms: Object.values(store.rooms).filter((r) => r.is_available).length,
+        equipment_stock: Object.values(store.equipment).reduce((s, e) => s + Number(e.quantity_available), 0),
+        active_bookings: bookings.filter((b) => b.status === "confirmed").length,
+      },
+      rooms: Object.values(store.rooms),
+      equipment: Object.values(store.equipment),
+      bookings,
+    };
+  }
+
+  if (cleanPath === "/users" && method === "GET") {
+    return Object.values(store.users).map(({ password, ...u }) => u);
+  }
+
+  if (cleanPath === "/rooms" && method === "POST") {
+    const room_id = nextDemoId(store.rooms, "R");
+    const room = { room_id, ...body, is_available: true };
+    store.rooms[room_id] = room;
+    saveDemoStore(store);
+    return room;
+  }
+
+  if (cleanPath === "/equipment" && method === "POST") {
+    const equipment_id = nextDemoId(store.equipment, "E");
+    const eq = { equipment_id, ...body };
+    store.equipment[equipment_id] = eq;
+    saveDemoStore(store);
+    return eq;
+  }
+
+  if (cleanPath === "/bookings" && method === "POST") {
+    const room = store.rooms[body.room_id];
+    if (!room || !room.is_available) throw new Error("Room is currently unavailable");
+    if (body.equipment_id) {
+      const eq = store.equipment[body.equipment_id];
+      if (!eq || Number(eq.quantity_available) <= 0) throw new Error("Equipment out of stock");
+      eq.quantity_available = Number(eq.quantity_available) - 1;
+    }
+    room.is_available = false;
+    const booking_id = nextDemoId(store.bookings, "BK");
+    const bk = { booking_id, ...body, status: "confirmed" };
+    store.bookings[booking_id] = bk;
+    saveDemoStore(store);
+    return bk;
+  }
+
+  const bkMatch = cleanPath.match(/^\/bookings\/([^/]+)$/);
+  if (bkMatch && method === "PUT") {
+    const bk = store.bookings[bkMatch[1]];
+    if (!bk) throw new Error("Booking not found");
+    if (bk.status === "confirmed" && body.status === "cancelled") {
+      if (store.rooms[bk.room_id]) store.rooms[bk.room_id].is_available = true;
+      if (bk.equipment_id && store.equipment[bk.equipment_id]) {
+        store.equipment[bk.equipment_id].quantity_available += 1;
+      }
+    }
+    Object.assign(bk, body);
+    saveDemoStore(store);
+    return bk;
+  }
+
+  const delMatch = cleanPath.match(/^\/(users|rooms|equipment)\/([^/]+)$/);
+  if (delMatch && method === "DELETE") {
+    delete store[delMatch[1]][delMatch[2]];
+    saveDemoStore(store);
+    return { message: "Deleted" };
+  }
+
+  throw new Error(`Unsupported demo operation: ${method} ${cleanPath}`);
+}
 
 function showToast(message, isError = false) {
   const el = document.getElementById("toast");
@@ -13,15 +209,28 @@ function showToast(message, isError = false) {
 }
 
 async function apiRequest(path, options = {}) {
-  const res = await fetch(`${API_BASE}${path}`, {
-    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
-    ...options,
-  });
-  const data = await res.json();
-  if (!res.ok) {
-    throw new Error(data.error || `HTTP ${res.status}`);
+  updateModeBadge();
+  if (useDemoFallback) {
+    return demoApiRequest(path, options);
   }
-  return data;
+  try {
+    const res = await fetch(`${API_BASE}${path}`, {
+      headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+      ...options,
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error || `HTTP ${res.status}`);
+    }
+    return data;
+  } catch (err) {
+    if (err instanceof TypeError) {
+      useDemoFallback = true;
+      updateModeBadge();
+      return demoApiRequest(path, options);
+    }
+    throw err;
+  }
 }
 
 function setLoggedInUser(user) {
@@ -189,7 +398,8 @@ async function deleteEntity(entity, id) {
   }
 }
 
-// Event bindings
+updateModeBadge();
+
 document.getElementById("login-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   try {
