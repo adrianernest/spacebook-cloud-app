@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SpaceBook — Campus Study Room & Equipment Booking</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">SpaceBook</div>
+    <div class="topbar-right" id="user-header" style="display:none;">
+      <span id="current-user-label" class="mono"></span>
+      <button class="btn btn-secondary btn-sm" id="logout-btn">Logout</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="toast" class="toast" style="display:none;"></div>
+
+    <!-- AUTH VIEW: LOGIN & REGISTER -->
+    <section id="auth-view" class="auth-grid">
+      <div class="card">
+        <h2>Sign In to SpaceBook</h2>
+        <p class="muted">Demo Student: <span class="mono">budi@student.telkomuniversity.ac.id</span> / <span class="mono">password123</span><br/>
+        Demo Admin: <span class="mono">admin@telkomuniversity.ac.id</span> / <span class="mono">admin123</span></p>
+        <form id="login-form">
+          <label>University Email</label>
+          <input type="email" id="login-email" required placeholder="budi@student.telkomuniversity.ac.id" />
+          <label>Password</label>
+          <input type="password" id="login-password" required placeholder="••••••••" />
+          <button type="submit" class="btn btn-primary full-width">Login to Dashboard</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Create Student Account</h2>
+        <p class="muted">Register a new student record stored in the backend JSON/dict store.</p>
+        <form id="register-form">
+          <label>Full Name</label>
+          <input type="text" id="reg-name" required placeholder="Budi Santoso" />
+          <label>University Email</label>
+          <input type="email" id="reg-email" required placeholder="student@student.telkomuniversity.ac.id" />
+          <label>Department</label>
+          <input type="text" id="reg-dept" required value="Informatics" />
+          <label>Password</label>
+          <input type="password" id="reg-password" required placeholder="••••••••" />
+          <button type="submit" class="btn btn-primary full-width">Register Account</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- DASHBOARD VIEW -->
+    <section id="dashboard-view" class="dash-layout" style="display:none;">
+      <aside class="sidebar">
+        <button class="nav-btn active" data-tab="browse">Browse &amp; Book</button>
+        <button class="nav-btn" data-tab="bookings">My Bookings</button>
+        <button class="nav-btn admin-only" data-tab="admin-rooms">Admin: Rooms (CRUD)</button>
+        <button class="nav-btn admin-only" data-tab="admin-equipment">Admin: Equipment (CRUD)</button>
+        <button class="nav-btn admin-only" data-tab="admin-users">Admin: Users (CRUD)</button>
+      </aside>
+
+      <div class="dash-content">
+        <div class="kpi-row">
+          <div class="card kpi"><div class="kpi-num" id="kpi-rooms">0</div><div class="kpi-lbl">Available Rooms</div></div>
+          <div class="card kpi"><div class="kpi-num" id="kpi-equip">0</div><div class="kpi-lbl">Equipment Stock</div></div>
+          <div class="card kpi"><div class="kpi-num" id="kpi-bookings">0</div><div class="kpi-lbl">Active Bookings</div></div>
+        </div>
+
+        <!-- TAB: BROWSE & BOOK -->
+        <div id="tab-browse" class="tab-panel">
+          <div class="card">
+            <div class="section-head">
+              <h3>Available Study Rooms</h3>
+              <input type="text" id="room-search" class="search-input" placeholder="Search room or building..." />
+            </div>
+            <div id="rooms-grid" class="cards-grid"></div>
+          </div>
+
+          <div class="card">
+            <h3>Create Room &amp; Equipment Booking</h3>
+            <form id="booking-form" class="form-grid">
+              <div>
+                <label>Room</label>
+                <select id="book-room" required></select>
+              </div>
+              <div>
+                <label>Optional Equipment</label>
+                <select id="book-equip"></select>
+              </div>
+              <div>
+                <label>Date</label>
+                <input type="date" id="book-date" required />
+              </div>
+              <div>
+                <label>Time Slot</label>
+                <select id="book-slot" required>
+                  <option value="09:00-11:00">09:00 - 11:00</option>
+                  <option value="13:00-15:00">13:00 - 15:00</option>
+                  <option value="15:30-17:30">15:30 - 17:30</option>
+                </select>
+              </div>
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Submit Booking</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- TAB: MY BOOKINGS -->
+        <div id="tab-bookings" class="tab-panel" style="display:none;">
+          <div class="card">
+            <h3>Bookings List</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th>Booking ID</th>
+                  <th>User</th>
+                  <th>Room</th>
+                  <th>Equipment</th>
+                  <th>Schedule</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="bookings-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TAB: ADMIN ROOMS CRUD -->
+        <div id="tab-admin-rooms" class="tab-panel" style="display:none;">
+          <div class="card">
+            <h3>Add New Room</h3>
+            <form id="add-room-form" class="inline-form">
+              <input type="text" id="new-room-name" placeholder="Room Name (e.g. Room C-102)" required />
+              <input type="text" id="new-room-building" placeholder="Building (e.g. TULT Lt. 3)" required />
+              <input type="number" id="new-room-cap" placeholder="Capacity" min="1" required />
+              <button type="submit" class="btn btn-primary">Create Room</button>
+            </form>
+            <table>
+              <thead><tr><th>ID</th><th>Name</th><th>Building</th><th>Capacity</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody id="admin-rooms-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TAB: ADMIN EQUIPMENT CRUD -->
+        <div id="tab-admin-equipment" class="tab-panel" style="display:none;">
+          <div class="card">
+            <h3>Add New Equipment</h3>
+            <form id="add-equip-form" class="inline-form">
+              <input type="text" id="new-eq-name" placeholder="Item Name" required />
+              <input type="text" id="new-eq-cat" placeholder="Category" required />
+              <input type="number" id="new-eq-qty" placeholder="Stock" min="0" required />
+              <button type="submit" class="btn btn-primary">Create Equipment</button>
+            </form>
+            <table>
+              <thead><tr><th>ID</th><th>Item</th><th>Category</th><th>Available Stock</th><th>Actions</th></tr></thead>
+              <tbody id="admin-equip-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TAB: ADMIN USERS CRUD -->
+        <div id="tab-admin-users" class="tab-panel" style="display:none;">
+          <div class="card">
+            <h3>Registered Users (CRUD)</h3>
+            <table>
+              <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Department</th><th>Actions</th></tr></thead>
+              <tbody id="admin-users-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
